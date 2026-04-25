@@ -1,0 +1,112 @@
+package com.nongshiji.backend.service;
+
+import com.nongshiji.backend.entity.FarmingAdvice;
+import com.nongshiji.backend.entity.SolarTerm;
+import com.nongshiji.backend.entity.User;
+import com.nongshiji.backend.repository.FarmingAdviceRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.PostConstruct;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class FarmingAdviceService {
+
+    @Autowired
+    private FarmingAdviceRepository farmingAdviceRepository;
+
+    @Autowired
+    private SolarTermService solarTermService;
+
+    @Autowired
+    private LocationService locationService;
+
+    @PostConstruct
+    public void initFarmingAdvice() {
+        if (farmingAdviceRepository.count() == 0) {
+            initializeDefaultAdvice();
+        }
+    }
+
+    private void initializeDefaultAdvice() {
+        String[][] defaultAdvices = {
+                {"立春", "全国", "春季管理开始", "立春是春季的开始，要做好春播准备工作。北方地区要做好冬小麦的返青管理，南方地区开始准备春播作物。注意倒春寒对作物的影响。", "作物管理"},
+                {"雨水", "全国", "降水增多", "雨水节气气温回升、降水增多，是春耕春种的好时机。要做好清沟排水，防止渍害。油菜、小麦要适时追肥。", "作物管理"},
+                {"惊蛰", "全国", "春雷惊醒冬眠动物", "惊蛰前后气温回升快，要注意防治病虫害。早稻开始播种，春播作物要加强管理。注意预防倒春寒。", "作物管理"},
+                {"春分", "全国", "昼夜平分", "春分时节是春播的大忙季节。小麦进入拔节期，要加强肥水管理。早稻育秧要注意保温。果树进入花期，要做好保花保果。", "作物管理"},
+                {"清明", "全国", "祭祖扫墓", "清明时节气温升高，雨量增多，适宜春耕春种。春茶开始采摘，要注意防治茶树病虫害。小麦要防治锈病。", "作物管理"},
+                {"谷雨", "全国", "雨生百谷", "谷雨是春季最后一个节气，降水明显增多。早稻移栽，棉花播种。要注意防治水稻螟虫、小麦赤霉病。", "作物管理"},
+                {"立夏", "全国", "夏季开始", "立夏时节气温显著升高，雷雨增多。夏收作物进入成熟期，要做好收割准备。早稻返青分蘖，中稻播种育秧。", "作物管理"},
+                {"小满", "全国", "夏熟作物籽粒开始饱满", "小满时节夏熟作物籽粒开始灌浆饱满。北方小麦要防止干热风，南方水稻要防治病虫害。注意防汛排涝。", "作物管理"},
+                {"芒种", "全国", "麦类等有芒作物成熟", "芒种是麦类等有芒作物成熟收割的时节。夏收夏种大忙季节，要抢收抢种。晚稻开始插秧，棉花中耕培土。", "作物管理"},
+                {"夏至", "全国", "白天最长", "夏至是一年中白天最长的一天，气温高、湿度大。早稻孕穗抽穗，要加强肥水管理。防治水稻纹枯病、稻飞虱。", "作物管理"},
+                {"小暑", "全国", "开始炎热", "小暑时节天气炎热，降水增多。早稻灌浆成熟，中稻分蘖末期要晒田控苗。棉花要整枝打顶。注意抗旱排涝。", "作物管理"},
+                {"大暑", "全国", "最炎热", "大暑是一年中最热的时期。早稻收割，晚稻移栽。要做好抗旱和防暑降温工作。防治水稻、棉花病虫害。", "作物管理"},
+                {"立秋", "全国", "秋季开始", "立秋标志着秋季开始，气温逐渐下降。中稻进入抽穗灌浆期，晚稻返青分蘖。棉花进入吐絮期，要及时采摘。", "作物管理"},
+                {"处暑", "全国", "炎热结束", "处暑时节炎热天气结束，气温下降明显。夏玉米开始成熟，要适时收获。晚稻要加强肥水管理，防治病虫害。", "作物管理"},
+                {"白露", "全国", "天气转凉", "白露时节天气转凉，昼夜温差大。中晚稻进入灌浆成熟期，要保持田间湿润。棉花要及时采摘，秋播准备开始。", "作物管理"},
+                {"秋分", "全国", "昼夜平分", "秋分时节秋高气爽，是秋收秋种的大忙季节。中晚稻收割，冬小麦播种。油菜移栽。要注意抢农时。", "作物管理"},
+                {"寒露", "全国", "气温更低", "寒露时节气温下降明显，北方开始出现霜冻。晚稻要适时收获，防止寒露风影响。冬小麦播种，油菜定植。", "作物管理"},
+                {"霜降", "全国", "开始降霜", "霜降是秋季最后一个节气，开始出现霜冻。晚稻收割完毕，冬小麦播种收尾。要做好秋收作物的晾晒入库。", "作物管理"},
+                {"立冬", "全国", "冬季开始", "立冬标志着冬季开始，气温继续下降。北方地区要做好冬灌和保温工作。南方冬小麦、油菜要加强田间管理。", "作物管理"},
+                {"小雪", "全国", "开始下雪", "小雪时节气温下降，北方开始降雪。冬小麦要做好防冻措施。南方油菜要施冬肥。注意畜禽防寒保暖。", "作物管理"},
+                {"大雪", "全国", "雪量增大", "大雪时节气温更低，北方积雪增多。要做好冬小麦、油菜的防冻工作。设施农业要加强管理，注意保温。", "作物管理"},
+                {"冬至", "全国", "白天最短", "冬至是一年中白天最短的一天，进入数九寒天。要做好农作物防寒防冻。冬季积肥，为来年春耕做准备。", "作物管理"},
+                {"小寒", "全国", "开始寒冷", "小寒时节进入一年中最冷的时期。要做好冬小麦、油菜的防冻工作。加强大棚蔬菜管理。做好畜禽保暖。", "作物管理"},
+                {"大寒", "全国", "最寒冷", "大寒是一年中最冷的时节。要加强农作物防寒防冻。做好春耕准备工作，积肥、选种、农具检修等。", "作物管理"}
+        };
+
+        for (String[] advice : defaultAdvices) {
+            FarmingAdvice fa = new FarmingAdvice();
+            fa.setSolarTerm(advice[0]);
+            fa.setTitle(advice[2]);
+            fa.setContent(advice[3]);
+            fa.setCategory(advice[4]);
+            farmingAdviceRepository.save(fa);
+        }
+    }
+
+    public List<FarmingAdvice> getAdviceByLocationAndSolarTerm(String province, String city, String solarTerm) {
+        List<FarmingAdvice> advice = farmingAdviceRepository.findBySolarTermAndProvinceAndCity(solarTerm, province, city);
+        if (advice.isEmpty()) {
+            advice = farmingAdviceRepository.findBySolarTermAndProvinceAndCity(solarTerm, province, null);
+        }
+        if (advice.isEmpty()) {
+            advice = farmingAdviceRepository.findBySolarTermOrderByCreatedAtDesc(solarTerm);
+        }
+        return advice;
+    }
+
+    public List<FarmingAdvice> getCurrentAdviceByLocation(Double latitude, Double longitude) {
+        SolarTerm currentTerm = solarTermService.getCurrentSolarTerm();
+        if (currentTerm == null) {
+            return new ArrayList<>();
+        }
+
+        Map<String, String> address = locationService.convertToAddress(latitude, longitude);
+        String province = address.get("province");
+        String city = address.get("city");
+
+        return getAdviceByLocationAndSolarTerm(province, city, currentTerm.getName());
+    }
+
+    public List<FarmingAdvice> getCurrentAdviceByUser(User user) {
+        if (user == null || user.getProvince() == null) {
+            SolarTerm currentTerm = solarTermService.getCurrentSolarTerm();
+            if (currentTerm != null) {
+                return farmingAdviceRepository.findBySolarTermOrderByCreatedAtDesc(currentTerm.getName());
+            }
+            return new ArrayList<>();
+        }
+
+        SolarTerm currentTerm = solarTermService.getCurrentSolarTerm();
+        if (currentTerm == null) {
+            return new ArrayList<>();
+        }
+
+        return getAdviceByLocationAndSolarTerm(user.getProvince(), user.getCity(), currentTerm.getName());
+    }
+}
