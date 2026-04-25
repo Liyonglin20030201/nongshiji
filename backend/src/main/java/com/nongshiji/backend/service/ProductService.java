@@ -135,4 +135,73 @@ public class ProductService {
         productRepository.save(product);
         return true;
     }
+
+    @Transactional
+    public Product toggleStatus(Long id) {
+        User farmer = authService.getCurrentUser();
+        if (farmer == null) {
+            throw new RuntimeException("用户未登录");
+        }
+
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("商品不存在"));
+
+        if (!product.getFarmer().getId().equals(farmer.getId())) {
+            throw new RuntimeException("无权操作该商品");
+        }
+
+        String currentStatus = product.getStatus();
+        if ("AVAILABLE".equals(currentStatus)) {
+            product.setStatus("OFF_SHELF");
+        } else if ("OFF_SHELF".equals(currentStatus) || "SOLD_OUT".equals(currentStatus)) {
+            if (product.getStock() <= 0 && "SOLD_OUT".equals(currentStatus)) {
+                throw new RuntimeException("库存为0，无法上架");
+            }
+            product.setStatus("AVAILABLE");
+        } else if ("DELETED".equals(currentStatus)) {
+            throw new RuntimeException("已删除的商品无法上架");
+        }
+
+        return productRepository.save(product);
+    }
+
+    @Transactional
+    public Product offShelf(Long id) {
+        User farmer = authService.getCurrentUser();
+        if (farmer == null) {
+            throw new RuntimeException("用户未登录");
+        }
+
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("商品不存在"));
+
+        if (!product.getFarmer().getId().equals(farmer.getId())) {
+            throw new RuntimeException("无权操作该商品");
+        }
+
+        product.setStatus("OFF_SHELF");
+        return productRepository.save(product);
+    }
+
+    @Transactional
+    public Product onShelf(Long id) {
+        User farmer = authService.getCurrentUser();
+        if (farmer == null) {
+            throw new RuntimeException("用户未登录");
+        }
+
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("商品不存在"));
+
+        if (!product.getFarmer().getId().equals(farmer.getId())) {
+            throw new RuntimeException("无权操作该商品");
+        }
+
+        if (product.getStock() <= 0) {
+            throw new RuntimeException("库存为0，无法上架");
+        }
+
+        product.setStatus("AVAILABLE");
+        return productRepository.save(product);
+    }
 }

@@ -144,24 +144,23 @@ public class OrderService {
         }
         order.setOrderItems(orderItems);
 
-        if (request.getPaymentMethod() != null) {
-            Map<String, Object> paymentResult = paymentService.simulatePayment(
-                    order.getOrderNo(), totalAmount, request.getPaymentMethod()
-            );
+        String paymentMethod = request.getPaymentMethod() != null ? request.getPaymentMethod() : "ALIPAY";
+        Map<String, Object> paymentResult = paymentService.simulatePayment(
+                order.getOrderNo(), totalAmount, paymentMethod
+        );
 
-            if ((Boolean) paymentResult.get("success")) {
-                for (CartItem item : cartItems) {
-                    productService.decreaseStock(item.getProduct().getId(), item.getQuantity());
-                }
-
-                order.setStatus("PAID");
-                order.setPaidAt((LocalDateTime) paymentResult.get("paidAt"));
-                order.setPaymentMethod(request.getPaymentMethod());
-
-                cartItemRepository.deleteByConsumerIdAndProductIdIn(user.getId(), productIdsToRemove);
-            } else {
-                throw new RuntimeException("支付失败: " + paymentResult.get("message"));
+        if ((Boolean) paymentResult.get("success")) {
+            for (CartItem item : cartItems) {
+                productService.decreaseStock(item.getProduct().getId(), item.getQuantity());
             }
+
+            order.setStatus("PAID");
+            order.setPaidAt((LocalDateTime) paymentResult.get("paidAt"));
+            order.setPaymentMethod(paymentMethod);
+
+            cartItemRepository.deleteByConsumerIdAndProductIdIn(user.getId(), productIdsToRemove);
+        } else {
+            throw new RuntimeException("支付失败: " + paymentResult.get("message"));
         }
 
         return orderRepository.save(order);

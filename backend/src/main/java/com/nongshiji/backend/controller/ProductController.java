@@ -111,4 +111,58 @@ public class ProductController {
             return ResponseEntity.badRequest().body(error);
         }
     }
+
+    @PostMapping("/{id}/toggle-status")
+    @PreAuthorize("hasRole('FARMER')")
+    public ResponseEntity<?> toggleProductStatus(@PathVariable Long id) {
+        try {
+            Product product = productService.toggleStatus(id);
+            Map<String, Object> result = new HashMap<>();
+            result.put("success", true);
+            result.put("data", product);
+            result.put("message", "状态更新成功");
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("success", false);
+            error.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    @PostMapping("/{id}/on-shelf")
+    @PreAuthorize("hasRole('FARMER')")
+    public ResponseEntity<?> onShelfProduct(@PathVariable Long id) {
+        try {
+            Product product = productService.onShelf(id);
+            Map<String, Object> result = new HashMap<>();
+            result.put("success", true);
+            result.put("data", product);
+            result.put("message", "上架成功");
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("success", false);
+            error.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    @PostMapping("/{id}/off-shelf")
+    @PreAuthorize("hasRole('FARMER')")
+    public ResponseEntity<?> offShelfProduct(@PathVariable Long id) {
+        try {
+            Product product = productService.offShelf(id);
+            Map<String, Object> result = new HashMap<>();
+            result.put("success", true);
+            result.put("data", product);
+            result.put("message", "下架成功");
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("success", false);
+            error.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
 }

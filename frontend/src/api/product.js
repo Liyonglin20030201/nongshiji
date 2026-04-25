@@ -45,3 +45,24 @@ export function deleteProduct(id) {
     method: 'delete'
   })
 }
+
+export function toggleProductStatus(id) {
+  return request({
+    url: `/products/${id}/toggle-status`,
+    method: 'post'
+  })
+}
+
+export function onShelfProduct(id) {
+  return request({
+    url: `/products/${id}/on-shelf`,
+    method: 'post'
+  })
+}
+
+export function offShelfProduct(id) {
+  return request({
+    url: `/products/${id}/off-shelf`,
+    method: 'post'
+  })
+}
